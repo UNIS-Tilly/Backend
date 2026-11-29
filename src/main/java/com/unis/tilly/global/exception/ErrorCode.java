@@ -36,7 +36,7 @@ public enum ErrorCode {
     // Record
     QUESTION_NOT_FOUND(404, "존재하지 않는 질문입니다."),
     RECORD_LOCKED(409, "해당 주의 인사이트가 발행되어 수정할 수 없습니다."),
-    RECORD_EMPTY(422, "기록이 비어 있어 질문을 생성할 수 없습니다."),
+    RECORD_EMPTY(422, "완료한 할 일이나 회고가 있어야 질문을 생성할 수 있습니다."),
 
     // AI
     AI_GENERATION_FAILED(502, "AI 응답 생성에 실패했습니다."),
@@ -46,7 +46,10 @@ public enum ErrorCode {
     INSIGHT_NOT_FOUND(404, "존재하지 않는 인사이트입니다."),
     INSIGHT_NOT_REQUESTABLE(422, "지금은 인사이트 분석을 요청할 수 없습니다."),
     INSUFFICIENT_RECORDS(422, "분석할 수 있는 기록이 부족합니다."),
-    INSIGHT_ALREADY_PUBLISHED(409, "이미 발행된 주입니다.");
+    INSIGHT_ALREADY_PUBLISHED(409, "이미 발행된 주입니다."),
+
+    // Notification
+    NOTIFICATION_NOT_FOUND(404, "존재하지 않는 알림입니다.");
 
     private final int status;
     private final String message;
