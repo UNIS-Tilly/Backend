@@ -179,7 +179,7 @@ public class InsightService {
                         .toList(),
                 details.improvements().stream()
                         .map(m -> new InsightWeekResponse.Improvement(m.getId(), m.getTitle(), m.getDescription(),
-                                m.getStarPart(), improvementEvidences.getOrDefault(m.getId(), List.of())))
+                                improvementEvidences.getOrDefault(m.getId(), List.of())))
                         .toList(),
                 details.actions().stream()
                         .map(a -> new InsightWeekResponse.Action(a.getId(), a.getImprovementId(), a.getText()))

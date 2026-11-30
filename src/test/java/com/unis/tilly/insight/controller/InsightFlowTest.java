@@ -6,7 +6,6 @@ import com.unis.tilly.ai.client.WeeklyInsightGenerator;
 import com.unis.tilly.ai.dto.WeeklyInsightInput;
 import com.unis.tilly.ai.dto.WeeklyInsightResult;
 import com.unis.tilly.ai.enums.AiEvidenceType;
-import com.unis.tilly.ai.enums.AiStarPart;
 import com.unis.tilly.auth.client.GoogleOidcClient;
 import com.unis.tilly.global.exception.CustomException;
 import com.unis.tilly.global.exception.ErrorCode;
@@ -143,7 +142,7 @@ class InsightFlowTest {
         return new WeeklyInsightResult(
                 "이번주는 " + input.stats().totalCount() + "개 중 " + input.stats().completedCount() + "개를 끝냈어요", "소제목",
                 List.of(new WeeklyInsightResult.Strength("강점", "설명", code, List.of("업무 개선 경험"), evidences)),
-                List.of(new WeeklyInsightResult.Improvement("보완", "설명", AiStarPart.A, evidences,
+                List.of(new WeeklyInsightResult.Improvement("보완", "설명", evidences,
                         "회의 후 결정사항 한 줄 메모")));
     }
 
@@ -197,7 +196,7 @@ class InsightFlowTest {
                 .andExpect(jsonPath("$.data.report.strengths[0].competencyCode").doesNotExist())
                 .andExpect(jsonPath("$.data.report.strengths[0].evidences[0].date").value("2026-10-19"))
                 .andExpect(jsonPath("$.data.report.strengths[0].evidences[0].type").value("TASK"))
-                .andExpect(jsonPath("$.data.report.improvements[0].starPart").value("A"))
+                .andExpect(jsonPath("$.data.report.improvements[0].starPart").doesNotExist())
                 .andExpect(jsonPath("$.data.report.improvements[0].evidences[0].type").value("TASK"))
                 .andExpect(jsonPath("$.data.report.actions[0].text").value("회의 후 결정사항 한 줄 메모"))
                 .andExpect(jsonPath("$.data.report.actions[0].improvementId").isNumber());

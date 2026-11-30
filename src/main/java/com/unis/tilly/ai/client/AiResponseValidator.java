@@ -5,7 +5,6 @@ import com.unis.tilly.ai.dto.AiTaskInput;
 import com.unis.tilly.ai.dto.WeeklyInsightInput;
 import com.unis.tilly.ai.dto.WeeklyInsightResult;
 import com.unis.tilly.ai.enums.AiEvidenceType;
-import com.unis.tilly.ai.enums.AiStarPart;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
@@ -84,7 +83,6 @@ public class AiResponseValidator {
             improvements.add(new WeeklyInsightResult.Improvement(
                     requireText(node.path("title"), "보완 제목이 비어 있습니다.", TITLE_MAX_LENGTH),
                     requireText(node.path("description"), "보완 설명이 비어 있습니다.", DESCRIPTION_MAX_LENGTH),
-                    starPart(node.path("starPart")),
                     evidences(node.path("evidences"), days),
                     action));
         }
@@ -106,14 +104,6 @@ public class AiResponseValidator {
             throw new AiResponseInvalidException("사용자가 선택하지 않은 역량 코드입니다.");
         }
         return code;
-    }
-
-    private AiStarPart starPart(JsonNode node) {
-        try {
-            return AiStarPart.valueOf(node.asText(""));
-        } catch (IllegalArgumentException e) {
-            throw new AiResponseInvalidException("STAR 구분이 올바르지 않습니다.");
-        }
     }
 
     private JsonNode items(JsonNode array, String name) {
