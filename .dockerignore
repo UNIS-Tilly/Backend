@@ -1,0 +1,24 @@
+# 비밀값·내부 문서는 빌드 컨텍스트(이미지)에 들어가면 안 된다
+**/.env
+**/.env.*
+application-local.yml
+guideline
+CLAUDE.md
+NOTICE.md
+
+# 버전 관리·IDE·빌드 산출물
+.git
+.gitignore
+.github
+.idea
+.gradle
+build
+out
+*.iml
+*.log
+.DS_Store
+
+# 이미지에 필요 없는 배포 파일
+deploy
+docker-compose.yml
+Dockerfile

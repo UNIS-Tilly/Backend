@@ -1,0 +1,138 @@
+name: Deploy
+
+# main 브랜치에 푸시되면 이미지를 빌드해 Docker Hub에 올리고, SSH로 EC2에 접속해 새 버전으로 교체한다.
+# 수동 실행(Actions 탭 → Deploy → Run workflow)도 가능하며, rollback_tag 에 이전 이미지 태그(커밋 SHA)를
+# 넣으면 빌드 없이 그 버전으로 되돌린다. 준비 순서는 deploy/DEPLOY.md 참고.
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+  workflow_dispatch:
+    inputs:
+      rollback_tag:
+        description: '롤백할 이미지 태그(커밋 SHA 전체). 비워 두면 현재 main을 빌드해 배포'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: 소스 체크아웃
+        uses: actions/checkout@v6
+
+      - name: 롤백 태그 형식 확인
+        if: ${{ inputs.rollback_tag != '' }}
+        env:
+          ROLLBACK_TAG: ${{ inputs.rollback_tag }}
+        run: |
+          [[ "$ROLLBACK_TAG" =~ ^[A-Za-z0-9._-]{1,128}$ ]] || { echo "rollback_tag 형식이 올바르지 않습니다" >&2; exit 1; }
+
+      - name: Docker Hub 로그인
+        if: ${{ inputs.rollback_tag == '' }}
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
+      - name: Buildx 설정
+        if: ${{ inputs.rollback_tag == '' }}
+        uses: docker/setup-buildx-action@v3
+
+      # 비밀값은 이미지에 넣지 않는다 (운영 값은 아래 배포 단계에서 컨테이너 환경변수로만 주입).
+      # 커밋 SHA 태그를 함께 남겨 두어 이전 버전으로 롤백할 수 있다.
+      - name: 이미지 빌드·푸시
+        if: ${{ inputs.rollback_tag == '' }}
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          platforms: linux/amd64 # EC2는 x86_64(t3 계열) 기준
+          push: true
+          tags: |
+            ${{ secrets.DOCKER_REPO }}:${{ github.sha }}
+            ${{ secrets.DOCKER_REPO }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: EC2에 배포 (SSH)
+        env:
+          ROLLBACK_TAG: ${{ inputs.rollback_tag }}
+          # 접속 정보
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USERNAME: ${{ secrets.EC2_USERNAME }}
+          EC2_KEY: ${{ secrets.EC2_KEY }}
+          DOCKER_REPO: ${{ secrets.DOCKER_REPO }}
+          # EC2에서 이미지를 pull 할 때만 쓰는 Docker Hub 계정 (임시 설정에만 로그인, 서버에 남기지 않음)
+          DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
+          DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
+          # 운영 값 — deploy/secrets.example, deploy/deploy.sh 의 REQUIRED_KEYS 와 같은 목록
+          DOMAIN: ${{ secrets.DOMAIN }}
+          DB_URL: ${{ secrets.DB_URL }}
+          DB_USERNAME: ${{ secrets.DB_USERNAME }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          REDIS_PASSWORD: ${{ secrets.REDIS_PASSWORD }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          GOOGLE_REDIRECT_URI: ${{ secrets.GOOGLE_REDIRECT_URI }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_BASE_URL: ${{ secrets.GEMINI_BASE_URL }}
+          GEMINI_MODEL: ${{ secrets.GEMINI_MODEL }}
+          GEMINI_ALLOWED_MODELS: ${{ secrets.GEMINI_ALLOWED_MODELS }}
+          CORS_ALLOWED_ORIGINS: ${{ secrets.CORS_ALLOWED_ORIGINS }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # 서버로 넘길 값 이름 (이 목록은 로그에 이름만 나오고 값은 나오지 않는다)
+          PASS_KEYS=(
+            DOCKER_USERNAME DOCKER_PASSWORD
+            DOMAIN DB_URL DB_USERNAME DB_PASSWORD REDIS_PASSWORD JWT_SECRET
+            GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET GOOGLE_REDIRECT_URI
+            GEMINI_API_KEY GEMINI_BASE_URL GEMINI_MODEL GEMINI_ALLOWED_MODELS
+            CORS_ALLOWED_ORIGINS
+          )
+
+          missing=()
+          for k in EC2_HOST EC2_USERNAME EC2_KEY DOCKER_REPO "${PASS_KEYS[@]}"; do
+            [ -n "${!k:-}" ] || missing+=("$k")
+          done
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "비어 있는 GitHub Secrets: ${missing[*]}" >&2
+            echo "Settings → Secrets and variables → Actions 에서 등록하세요 (deploy/DEPLOY.md 참고)" >&2
+            exit 1
+          fi
+
+          IMAGE="${DOCKER_REPO}:${ROLLBACK_TAG:-$GITHUB_SHA}"
+
+          install -m 700 -d "$HOME/.ssh"
+          printf '%s\n' "$EC2_KEY" | tr -d '\r' > "$HOME/.ssh/deploy_key"
+          chmod 600 "$HOME/.ssh/deploy_key"
+          ssh-keyscan -T 10 -H "$EC2_HOST" >> "$HOME/.ssh/known_hosts" 2>/dev/null
+          SSH=(ssh -i "$HOME/.ssh/deploy_key" -o IdentitiesOnly=yes -o BatchMode=yes
+               -o ConnectTimeout=15 -o ServerAliveInterval=30 "${EC2_USERNAME}@${EC2_HOST}")
+
+          # 1) 비밀이 없는 배포 파일(compose, Caddyfile, 스크립트)을 서버로 복사
+          tar czf - -C deploy docker-compose.prod.yml Caddyfile deploy.sh \
+            | "${SSH[@]}" 'mkdir -p "$HOME/tilly" && tar xzf - -C "$HOME/tilly"'
+
+          # 2) 운영 값은 SSH 입력(stdin)으로만 전달해 서버 환경변수로 올리고 deploy.sh를 실행한다.
+          #    서버 디스크·명령행(ps)에 값이 남지 않는다. printf %q 로 특수문자를 안전하게 이스케이프한다.
+          {
+            for k in "${PASS_KEYS[@]}"; do
+              printf 'export %s=%q\n' "$k" "${!k}"
+            done
+            printf 'bash "$HOME/tilly/deploy.sh" %q </dev/null\n' "$IMAGE"
+          } | "${SSH[@]}" 'bash -s'
