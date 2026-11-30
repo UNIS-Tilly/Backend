@@ -10,7 +10,6 @@ import com.unis.tilly.insight.entity.InsightStrength;
 import com.unis.tilly.insight.entity.WeeklyInsight;
 import com.unis.tilly.insight.enums.EvidenceType;
 import com.unis.tilly.insight.enums.InsightStatus;
-import com.unis.tilly.insight.enums.StarPart;
 import com.unis.tilly.insight.repository.InsightActionRepository;
 import com.unis.tilly.insight.repository.InsightEvidenceRepository;
 import com.unis.tilly.insight.repository.InsightImprovementRepository;
@@ -98,7 +97,7 @@ public class InsightStore {
         for (int i = 0; i < result.improvements().size(); i++) {
             WeeklyInsightResult.Improvement m = result.improvements().get(i);
             InsightImprovement improvement = improvementRepository.save(new InsightImprovement(insightId, i + 1,
-                    m.title(), m.description(), StarPart.valueOf(m.starPart().name())));
+                    m.title(), m.description()));
             for (WeeklyInsightResult.Evidence e : m.evidences()) {
                 evidenceRepository.save(InsightEvidence.ofImprovement(insightId, improvement.getId(), e.date(),
                         EvidenceType.valueOf(e.type().name())));

@@ -14,7 +14,6 @@ import com.unis.tilly.insight.entity.InsightStrength;
 import com.unis.tilly.insight.entity.WeeklyInsight;
 import com.unis.tilly.insight.enums.EvidenceType;
 import com.unis.tilly.insight.enums.InsightStatus;
-import com.unis.tilly.insight.enums.StarPart;
 import com.unis.tilly.insight.repository.WeeklyInsightRepository;
 import com.unis.tilly.record.service.RecordService;
 import com.unis.tilly.task.entity.Task;
@@ -362,7 +361,6 @@ class InsightServiceTest {
         assertThat(strength.tags()).containsExactly("업무 개선 경험");
         assertThat(strength.evidences()).extracting(InsightWeekResponse.Evidence::type)
                 .containsExactly(EvidenceType.REFLECTION, EvidenceType.MEMO);
-        assertThat(report.improvements().get(0).starPart()).isEqualTo(StarPart.A);
         assertThat(report.improvements().get(0).evidences()).extracting(InsightWeekResponse.Evidence::date)
                 .containsExactly(LocalDate.of(2026, 10, 22));
         assertThat(report.actions()).hasSize(1);
@@ -392,7 +390,7 @@ class InsightServiceTest {
         InsightStrength strength = new InsightStrength(10L, 1, "비교 기준을 스스로 정리했어요", "설명",
                 "DEV_PROBLEM_SOLVING", snapshots.write(List.of("업무 개선 경험")));
         ReflectionTestUtils.setField(strength, "id", 100L);
-        InsightImprovement improvement = new InsightImprovement(10L, 1, "협업 과정을 더 기록하면 좋아요", "설명", StarPart.A);
+        InsightImprovement improvement = new InsightImprovement(10L, 1, "협업 과정을 더 기록하면 좋아요", "설명");
         ReflectionTestUtils.setField(improvement, "id", 200L);
         InsightEvidence reflection = InsightEvidence.ofStrength(10L, 100L, LocalDate.of(2026, 10, 23), EvidenceType.REFLECTION);
         InsightEvidence memo = InsightEvidence.ofStrength(10L, 100L, LocalDate.of(2026, 10, 21), EvidenceType.MEMO);

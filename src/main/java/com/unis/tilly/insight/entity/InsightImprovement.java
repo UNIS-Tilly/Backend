@@ -1,11 +1,8 @@
 package com.unis.tilly.insight.entity;
 
 import com.unis.tilly.global.common.entity.BaseEntity;
-import com.unis.tilly.insight.enums.StarPart;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -14,7 +11,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-// 보완할 부분 (1~2개). starPart: 보완이 필요한 STAR 단계 (D-134)
+// 보완할 부분 (1~2개)
 @Entity
 @Table(name = "insight_improvements")
 @Getter
@@ -37,15 +34,10 @@ public class InsightImprovement extends BaseEntity {
     @Column(nullable = false, columnDefinition = "TEXT")
     private String description;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "star_part", nullable = false, length = 1)
-    private StarPart starPart;
-
-    public InsightImprovement(Long insightId, int position, String title, String description, StarPart starPart) {
+    public InsightImprovement(Long insightId, int position, String title, String description) {
         this.insightId = insightId;
         this.position = position;
         this.title = title;
         this.description = description;
-        this.starPart = starPart;
     }
 }

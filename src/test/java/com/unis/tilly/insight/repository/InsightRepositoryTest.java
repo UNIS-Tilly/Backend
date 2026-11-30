@@ -7,7 +7,6 @@ import com.unis.tilly.insight.entity.InsightStrength;
 import com.unis.tilly.insight.entity.WeeklyInsight;
 import com.unis.tilly.insight.enums.EvidenceType;
 import com.unis.tilly.insight.enums.InsightStatus;
-import com.unis.tilly.insight.enums.StarPart;
 import com.unis.tilly.global.config.ClockConfig;
 import com.unis.tilly.global.config.JpaAuditingConfig;
 import com.unis.tilly.user.entity.User;
@@ -134,7 +133,7 @@ class InsightRepositoryTest {
         WeeklyInsight insight = published(userId, LocalDate.of(2026, 10, 19));
         InsightStrength strength = strengthRepository.saveAndFlush(new InsightStrength(insight.getId(), 1, "강점", "설명", null, "[]"));
         InsightImprovement improvement = improvementRepository.saveAndFlush(
-                new InsightImprovement(insight.getId(), 1, "보완", "설명", StarPart.T));
+                new InsightImprovement(insight.getId(), 1, "보완", "설명"));
 
         evidenceRepository.saveAndFlush(InsightEvidence.ofStrength(insight.getId(), strength.getId(), LocalDate.of(2026, 10, 21), EvidenceType.MEMO));
         evidenceRepository.saveAndFlush(InsightEvidence.ofImprovement(insight.getId(), improvement.getId(), LocalDate.of(2026, 10, 22), EvidenceType.TASK));
@@ -150,7 +149,7 @@ class InsightRepositoryTest {
     void IN06_인사이트를_지우면_강점_보완_근거_행동이_함께_삭제된다() {
         WeeklyInsight insight = published(userId, LocalDate.of(2026, 10, 19));
         InsightStrength strength = strengthRepository.saveAndFlush(new InsightStrength(insight.getId(), 1, "강점", "설명", "PARTNERSHIP", "[\"태그\"]"));
-        InsightImprovement improvement = improvementRepository.saveAndFlush(new InsightImprovement(insight.getId(), 1, "보완", "설명", StarPart.R));
+        InsightImprovement improvement = improvementRepository.saveAndFlush(new InsightImprovement(insight.getId(), 1, "보완", "설명"));
         evidenceRepository.saveAndFlush(InsightEvidence.ofStrength(insight.getId(), strength.getId(), LocalDate.of(2026, 10, 21), EvidenceType.REFLECTION));
         actionRepository.saveAndFlush(new InsightAction(insight.getId(), improvement.getId(), "성과 수치 기록하기"));
 

@@ -125,7 +125,6 @@ class AiResponseValidatorTest {
                 "제목", "소제목", "{\"date\":\"2026-10-21\",\"type\":\"MEMO\"}", "행동")), input);
 
         assertThat(result.strengths().get(0).competencyCode()).isEqualTo("DEV_PROBLEM_SOLVING");
-        assertThat(result.improvements().get(0).starPart()).isEqualTo(com.unis.tilly.ai.enums.AiStarPart.A);
     }
 
     @Test
@@ -164,12 +163,12 @@ class AiResponseValidatorTest {
     }
 
     @Test
-    void IN07_STAR_구분이_S_T_A_R이_아니거나_없으면_실패() {
+    void IN07_STAR_구분은_받지_않아서_보내도_무시한다() {
         String evidence = "{\"date\":\"2026-10-21\",\"type\":\"MEMO\"}";
-        assertInvalid(() -> validator.weeklyInsight(json(insight("제목", "소제목", evidence, "행동")
-                .replace("\"starPart\":\"A\"", "\"starPart\":\"X\"")), input));
-        assertInvalid(() -> validator.weeklyInsight(json(insight("제목", "소제목", evidence, "행동")
-                .replace("\"starPart\":\"A\",", "")), input));
+        String withStar = insight("제목", "소제목", evidence, "행동")
+                .replace("\"title\":\"보완\",", "\"title\":\"보완\",\"starPart\":\"X\",");
+
+        assertThat(validator.weeklyInsight(json(withStar), input).improvements()).hasSize(1);
     }
 
     @Test
@@ -200,7 +199,7 @@ class AiResponseValidatorTest {
         return """
                 {"title":"%s","subtitle":"%s",
                  "strengths":[{"title":"강점","description":"설명","competencyCode":"DEV_PROBLEM_SOLVING","tags":["태그"],"evidences":[%s]}],
-                 "improvements":[{"title":"보완","description":"설명","starPart":"A","evidences":[{"date":"2026-10-22","type":"TASK"}],"action":"%s"}]}
+                 "improvements":[{"title":"보완","description":"설명","evidences":[{"date":"2026-10-22","type":"TASK"}],"action":"%s"}]}
                 """.formatted(title, subtitle, evidence, action);
     }
 

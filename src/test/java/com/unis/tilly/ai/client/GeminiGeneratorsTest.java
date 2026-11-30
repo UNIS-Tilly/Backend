@@ -133,6 +133,7 @@ class GeminiGeneratorsTest {
         assertThat(captor.getValue().userContent())
                 .contains("\"completionRate\":75")
                 .contains("\"previousWeekStats\":null")
+                .contains("\"completionRateTrend\":null")
                 .contains("\"insufficientContent\":true")
                 .contains("\"reflection\":\"오늘 회고\"")
                 .contains("\"targetJobGroupCode\":\"IT_DEVELOPMENT\"")
@@ -144,11 +145,36 @@ class GeminiGeneratorsTest {
                 .doesNotContain("nickname").doesNotContain("email").doesNotContain("gender").doesNotContain("age");
     }
 
+    @Test
+    void IN03_지난_주가_있으면_완수율_증감을_서버가_정해서_보낸다() throws Exception {
+        assertThat(sentTrend(new WeeklyInsightInput.WeekStats(4, 3), new WeeklyInsightInput.WeekStats(4, 2)))
+                .contains("\"completionRateTrend\":\"UP\"");
+        assertThat(sentTrend(new WeeklyInsightInput.WeekStats(4, 2), new WeeklyInsightInput.WeekStats(4, 3)))
+                .contains("\"completionRateTrend\":\"DOWN\"");
+        assertThat(sentTrend(new WeeklyInsightInput.WeekStats(4, 3), new WeeklyInsightInput.WeekStats(8, 6)))
+                .contains("\"completionRateTrend\":\"SAME\"");
+    }
+
+    private String sentTrend(WeeklyInsightInput.WeekStats now, WeeklyInsightInput.WeekStats previous) throws Exception {
+        WeeklyInsightInput input = new WeeklyInsightInput(LocalDate.of(2026, 10, 19), LocalDate.of(2026, 10, 25),
+                "10월 3주차", now, previous, true,
+                List.of(new WeeklyInsightInput.DayInput(LocalDate.of(2026, 10, 21),
+                        List.of(new AiTaskInput("보고서", true, null)), List.of(), "오늘 회고")),
+                null, null);
+        org.mockito.Mockito.clearInvocations(geminiClient);
+        given(geminiClient.generate(any(), eq(GeminiClient.CallKind.WEEKLY_INSIGHT)))
+                .willReturn(MAPPER.readTree(insight("회의록 한 줄 남기기")));
+        insightGenerator.generate(input);
+        ArgumentCaptor<Prompt> captor = ArgumentCaptor.forClass(Prompt.class);
+        verify(geminiClient).generate(captor.capture(), any());
+        return captor.getValue().userContent();
+    }
+
     private String insight(String action) {
         return """
                 {"title":"4개 중 3개를 끝냈어요","subtitle":"꾸준히 기록했어요",
                  "strengths":[{"title":"강점","description":"설명","competencyCode":null,"tags":[],"evidences":[{"date":"2026-10-21","type":"TASK"}]}],
-                 "improvements":[{"title":"보완","description":"설명","starPart":"S","evidences":[{"date":"2026-10-21","type":"TASK"}],"action":"%s"}]}
+                 "improvements":[{"title":"보완","description":"설명","evidences":[{"date":"2026-10-21","type":"TASK"}],"action":"%s"}]}
                 """.formatted(action);
     }
 }
