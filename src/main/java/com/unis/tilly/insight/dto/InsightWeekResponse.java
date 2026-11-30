@@ -2,7 +2,6 @@ package com.unis.tilly.insight.dto;
 
 import com.unis.tilly.insight.enums.EvidenceType;
 import com.unis.tilly.insight.enums.InsightStatus;
-import com.unis.tilly.insight.enums.StarPart;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -29,7 +28,7 @@ public record InsightWeekResponse(LocalDate weekStart, LocalDate weekEnd, String
                            List<Evidence> evidences) {
     }
 
-    public record Improvement(Long id, String title, String description, StarPart starPart, List<Evidence> evidences) {
+    public record Improvement(Long id, String title, String description, List<Evidence> evidences) {
     }
 
     public record Evidence(LocalDate date, EvidenceType type) {

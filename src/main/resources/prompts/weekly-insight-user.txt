@@ -2,6 +2,7 @@
 - weekStart / weekEnd / weekLabel: 분석 대상 주
 - stats: 이번 주 수치 (totalCount: 이번 주에 보인 할 일 수, completedCount: 완료한 할 일 수, completionRate: 완수율 %)
 - previousWeekStats: 지난 주 수치 (없으면 null)
+- completionRateTrend: 지난 주 대비 완수율 증감을 서버가 정한 값 (UP / DOWN / SAME, 지난 주 수치가 없으면 null)
 - recordedDays: 퇴근 완료한 날 수
 - insufficientContent: 메모·답변·회고가 하나도 없으면 true
 - days: 날짜별 기록 (tasks: title·completed·memo, answers: question·answer, reflection: 그날 하루 회고, 없으면 null)

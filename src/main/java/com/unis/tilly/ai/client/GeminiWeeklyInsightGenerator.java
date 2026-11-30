@@ -53,6 +53,8 @@ public class GeminiWeeklyInsightGenerator implements WeeklyInsightGenerator {
         data.put("weekLabel", input.weekLabel());
         data.put("stats", stats(input.stats()));
         data.put("previousWeekStats", input.previousWeekStats() == null ? null : stats(input.previousWeekStats()));
+        // 지난 주와 완수율 비교 결과는 서버가 정해서 준다 (AI가 크기를 잘못 비교하지 않도록). 지난 주가 없으면 null
+        data.put("completionRateTrend", trend(input.stats(), input.previousWeekStats()));
         data.put("recordedDays", input.days().size());
         data.put("insufficientContent", input.insufficientContent());
         List<Map<String, Object>> days = input.days().stream().map(day -> {
@@ -67,6 +69,15 @@ public class GeminiWeeklyInsightGenerator implements WeeklyInsightGenerator {
         data.put("profile", input.profile());
         data.put("currentJob", input.currentJob());
         return data;
+    }
+
+    // 완수율(%, 반올림 값) 기준: UP(높아짐) / DOWN(낮아짐) / SAME(같음)
+    private String trend(WeeklyInsightInput.WeekStats now, WeeklyInsightInput.WeekStats previous) {
+        if (previous == null) {
+            return null;
+        }
+        return Integer.compare(now.completionRate(), previous.completionRate()) > 0 ? "UP"
+                : now.completionRate() < previous.completionRate() ? "DOWN" : "SAME";
     }
 
     private Map<String, Object> stats(WeeklyInsightInput.WeekStats stats) {

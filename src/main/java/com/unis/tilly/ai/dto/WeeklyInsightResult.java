@@ -1,7 +1,6 @@
 package com.unis.tilly.ai.dto;
 
 import com.unis.tilly.ai.enums.AiEvidenceType;
-import com.unis.tilly.ai.enums.AiStarPart;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -16,9 +15,7 @@ public record WeeklyInsightResult(String title, String subtitle,
     }
 
     // 보완 하나당 추천 행동 하나 (#18). action은 다음 할 일 제목이 되므로 20자 이내 (D-57)
-    // starPart: 보완이 필요한 STAR 단계 (D-134)
-    public record Improvement(String title, String description, AiStarPart starPart, List<Evidence> evidences,
-                              String action) {
+    public record Improvement(String title, String description, List<Evidence> evidences, String action) {
     }
 
     public record Evidence(LocalDate date, AiEvidenceType type) {
