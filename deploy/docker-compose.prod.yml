@@ -1,7 +1,7 @@
 # TILLY 백엔드 운영(EC2) 구성: 앱 + Redis + Caddy(HTTPS 리버스 프록시)
 # MySQL은 컨테이너가 아니라 RDS를 쓴다 (DB_URL이 RDS 엔드포인트를 가리킨다).
 #
-# 비밀값은 파일(.env)에 두지 않는다. deploy.sh가 SSM Parameter Store에서 읽어 셸 환경변수로 올려 두면,
+# 비밀값은 파일(.env)에 두지 않는다. GitHub Secrets의 값을 Actions가 SSH 입력으로 올려 deploy.sh의 셸 환경변수가 되면,
 # 아래처럼 "이름만" 적은 항목을 compose가 그 값 그대로 컨테이너에 넘긴다.
 # 그래서 이 파일을 직접 실행하지 말고 항상 deploy.sh를 쓴다 (직접 실행하면 값이 비어 앱이 뜨지 않는다).
 name: tilly-prod
@@ -26,7 +26,7 @@ services:
       # Caddy 뒤에서 X-Forwarded-* 헤더를 신뢰한다 (앱 포트는 밖으로 열지 않는다)
       - SERVER_FORWARD_HEADERS_STRATEGY=native
       - JAVA_TOOL_OPTIONS=-XX:MaxRAMPercentage=70
-      # 아래는 Parameter Store에서 읽어 온 값 (이름만 적으면 셸의 값을 그대로 전달)
+      # 아래는 GitHub Secrets에서 온 값 (이름만 적으면 셸의 값을 그대로 전달)
       - DB_URL
       - DB_USERNAME
       - DB_PASSWORD
