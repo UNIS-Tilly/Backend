@@ -1,0 +1,91 @@
+# TILLY 백엔드 운영(EC2) 구성: 앱 + Redis + Caddy(HTTPS 리버스 프록시)
+# MySQL은 컨테이너가 아니라 RDS를 쓴다 (DB_URL이 RDS 엔드포인트를 가리킨다).
+#
+# 비밀값은 파일(.env)에 두지 않는다. deploy.sh가 SSM Parameter Store에서 읽어 셸 환경변수로 올려 두면,
+# 아래처럼 "이름만" 적은 항목을 compose가 그 값 그대로 컨테이너에 넘긴다.
+# 그래서 이 파일을 직접 실행하지 말고 항상 deploy.sh를 쓴다 (직접 실행하면 값이 비어 앱이 뜨지 않는다).
+name: tilly-prod
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  app:
+    image: ${APP_IMAGE:?APP_IMAGE는 deploy.sh가 지정합니다. 직접 실행하지 말고 deploy.sh를 사용하세요}
+    restart: unless-stopped
+    environment:
+      - SPRING_PROFILES_ACTIVE=prod
+      - TZ=Asia/Seoul
+      - SERVER_PORT=8080
+      # 같은 compose 네트워크의 redis 컨테이너를 쓴다
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      # Caddy 뒤에서 X-Forwarded-* 헤더를 신뢰한다 (앱 포트는 밖으로 열지 않는다)
+      - SERVER_FORWARD_HEADERS_STRATEGY=native
+      - JAVA_TOOL_OPTIONS=-XX:MaxRAMPercentage=70
+      # 아래는 Parameter Store에서 읽어 온 값 (이름만 적으면 셸의 값을 그대로 전달)
+      - DB_URL
+      - DB_USERNAME
+      - DB_PASSWORD
+      - REDIS_PASSWORD
+      - JWT_SECRET
+      - GOOGLE_CLIENT_ID
+      - GOOGLE_CLIENT_SECRET
+      - GOOGLE_REDIRECT_URI
+      - GEMINI_API_KEY
+      - GEMINI_BASE_URL
+      - GEMINI_MODEL
+      - GEMINI_ALLOWED_MODELS
+      - CORS_ALLOWED_ORIGINS
+    depends_on:
+      redis:
+        condition: service_healthy
+    # /actuator가 없으므로 포트가 열렸는지만 확인한다. Flyway 마이그레이션 시간을 고려해 start_period를 넉넉히 둔다
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c '</dev/tcp/127.0.0.1/8080'"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 120s
+    logging: *default-logging
+
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    environment:
+      - REDIS_PASSWORD
+    # Refresh Token이 Redis에 있으므로 재시작해도 남도록 AOF 영속화를 켠다. 포트는 밖으로 열지 않는다
+    command: ["sh", "-c", "exec redis-server --requirepass \"$$REDIS_PASSWORD\" --appendonly yes"]
+    volumes:
+      - tilly_redis_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    logging: *default-logging
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    environment:
+      - DOMAIN
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # 발급받은 인증서를 보관한다 (잃으면 재발급 횟수 제한에 걸릴 수 있음)
+      - tilly_caddy_data:/data
+      - tilly_caddy_config:/config
+    depends_on:
+      - app
+    logging: *default-logging
+
+volumes:
+  tilly_redis_data:
+  tilly_caddy_data:
+  tilly_caddy_config:
