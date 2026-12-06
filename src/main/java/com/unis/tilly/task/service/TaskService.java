@@ -32,7 +32,7 @@ public class TaskService {
 
     // 배정일 하루에 둘 수 있는 할 일(완료 + 미완료) 최대 개수 (사용자 결정 2026-11-12)
     static final int DAILY_LIMIT = 20;
-    private static final int TITLE_MAX_LENGTH = 20;
+    private static final int TITLE_MAX_LENGTH = 50;
     // 마감 일시 입력: 시간 필수, 초는 생략 가능(받으면 분 단위로 버림). 오프셋 없이 Asia/Seoul 기준
     private static final DateTimeFormatter DUE_DATE_INPUT =
             DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm[:ss]").withResolverStyle(ResolverStyle.STRICT);
@@ -180,7 +180,7 @@ public class TaskService {
     private String validateTitle(String rawTitle) {
         String title = rawTitle == null ? "" : rawTitle.trim();
         if (title.isEmpty() || title.length() > TITLE_MAX_LENGTH) {
-            throw new CustomException(ErrorCode.BAD_REQUEST, "할 일 제목은 1~20자여야 합니다.");
+            throw new CustomException(ErrorCode.BAD_REQUEST, "할 일 제목은 1~50자여야 합니다.");
         }
         return title;
     }

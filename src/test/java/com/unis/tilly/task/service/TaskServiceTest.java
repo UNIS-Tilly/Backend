@@ -174,9 +174,20 @@ class TaskServiceTest {
     }
 
     @Test
-    void HM05_제목이_공백뿐이거나_20자를_넘으면_400() {
+    void HM05_제목이_50자면_생성된다() {
+        stubCount(TODAY, 0);
+        given(taskRepository.save(any(Task.class))).willAnswer(invocation -> invocation.getArgument(0));
+        String title = "가".repeat(50);
+
+        Task task = taskService.createTask(1L, title, null, null);
+
+        assertThat(task.getTitle()).isEqualTo(title);
+    }
+
+    @Test
+    void HM05_제목이_공백뿐이거나_50자를_넘으면_400() {
         assertBadRequest(() -> taskService.createTask(1L, "   ", null, null));
-        assertBadRequest(() -> taskService.createTask(1L, "가".repeat(21), null, null));
+        assertBadRequest(() -> taskService.createTask(1L, "가".repeat(51), null, null));
     }
 
     @Test
