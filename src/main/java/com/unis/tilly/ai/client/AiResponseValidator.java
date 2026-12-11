@@ -27,7 +27,7 @@ public class AiResponseValidator {
     static final int MAX_QUESTIONS = 3;
     static final int MIN_ITEMS = 1;
     static final int MAX_ITEMS = 2;          // 강점·보완 각 1~2개 (#18)
-    static final int ACTION_MAX_LENGTH = 20; // 추천 행동 = 다음 할 일 제목 (D-57)
+    static final int ACTION_MAX_LENGTH = 50; // 추천 행동(홈 표시, D-147). 20자→50자로 확대 (사용자 결정 2026-12-12)
     // 저장 컬럼 크기에서 오는 기술적 상한(제품 규칙 아님): 이를 넘으면 저장 실패 대신 다시 생성한다
     static final int TITLE_MAX_LENGTH = 255;
     static final int DESCRIPTION_MAX_LENGTH = 2000;
@@ -48,7 +48,7 @@ public class AiResponseValidator {
         return questions;
     }
 
-    // 9.2: 강점·보완 1~2개, 보완마다 추천 행동 1개(20자 이내), 모든 항목에 실제 존재하는 근거, 제목·소제목 숫자 = 서버 계산값
+    // 9.2: 강점·보완 1~2개, 보완마다 추천 행동 1개(50자 이내), 모든 항목에 실제 존재하는 근거, 제목·소제목 숫자 = 서버 계산값
     public WeeklyInsightResult weeklyInsight(JsonNode root, WeeklyInsightInput input) {
         String title = requireText(root.path("title"), "제목이 비어 있습니다.", TITLE_MAX_LENGTH);
         String subtitle = requireText(root.path("subtitle"), "소제목이 비어 있습니다.", TITLE_MAX_LENGTH);
@@ -78,7 +78,7 @@ public class AiResponseValidator {
         for (JsonNode node : items(root.path("improvements"), "보완")) {
             String action = requireText(node.path("action"), "추천 행동이 비어 있습니다.");
             if (action.length() > ACTION_MAX_LENGTH) {
-                throw new AiResponseInvalidException("추천 행동이 20자를 넘습니다.");
+                throw new AiResponseInvalidException("추천 행동이 " + ACTION_MAX_LENGTH + "자를 넘습니다.");
             }
             improvements.add(new WeeklyInsightResult.Improvement(
                     requireText(node.path("title"), "보완 제목이 비어 있습니다.", TITLE_MAX_LENGTH),

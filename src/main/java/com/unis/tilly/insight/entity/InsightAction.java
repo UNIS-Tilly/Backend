@@ -11,7 +11,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-// 추천 행동: 보완 하나당 하나, 20자 이내 (D-57). 홈에 보여주기만 하고 할 일로 반영하지 않는다 (D-147)
+// 추천 행동: 보완 하나당 하나, 50자 이내 (D-57 20자→50자, 사용자 결정 2026-12-12). 홈에 보여주기만 하고 할 일로 반영하지 않는다 (D-147)
 @Entity
 @Table(name = "insight_actions")
 @Getter
@@ -28,7 +28,7 @@ public class InsightAction extends BaseEntity {
     @Column(name = "improvement_id", nullable = false)
     private Long improvementId;
 
-    @Column(nullable = false, length = 20)
+    @Column(nullable = false, length = 50)
     private String text;
 
     public InsightAction(Long insightId, Long improvementId, String text) {

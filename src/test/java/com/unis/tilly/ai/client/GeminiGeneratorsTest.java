@@ -112,7 +112,7 @@ class GeminiGeneratorsTest {
     }
 
     @Test
-    void IN03_주간_인사이트는_서버_수치를_함께_보내고_추천_행동이_20자를_넘으면_다시_생성한다() throws Exception {
+    void IN03_주간_인사이트는_서버_수치를_함께_보내고_추천_행동이_50자를_넘으면_다시_생성한다() throws Exception {
         WeeklyInsightInput input = new WeeklyInsightInput(LocalDate.of(2026, 10, 19), LocalDate.of(2026, 10, 25),
                 "10월 3주차", new WeeklyInsightInput.WeekStats(4, 3), null, true,
                 List.of(new WeeklyInsightInput.DayInput(LocalDate.of(2026, 10, 21),
@@ -120,7 +120,7 @@ class GeminiGeneratorsTest {
                 new WeeklyInsightInput.Profile("IT_DEVELOPMENT", "IT/개발", List.of(
                         new WeeklyInsightInput.CompetencyInfo("DEV_PROBLEM_SOLVING", "문제 해결 능력", "정의 문구"))),
                 new AiCurrentJob("디자인", null));
-        String tooLong = insight("가".repeat(21));
+        String tooLong = insight("가".repeat(51));
         String ok = insight("회의록 한 줄 남기기");
         given(geminiClient.generate(any(), eq(GeminiClient.CallKind.WEEKLY_INSIGHT)))
                 .willReturn(MAPPER.readTree(tooLong))
