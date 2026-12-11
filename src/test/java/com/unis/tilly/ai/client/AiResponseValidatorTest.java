@@ -75,9 +75,17 @@ class AiResponseValidatorTest {
     }
 
     @Test
-    void IN09_추천_행동이_20자를_넘으면_실패() {
+    void IN09_추천_행동이_50자를_넘으면_실패() {
+        // 20자→50자로 확대 (사용자 결정 2026-12-12). 51자는 실패
         assertInvalid(() -> validator.weeklyInsight(json(insight(
-                "제목", "소제목", "{\"date\":\"2026-10-21\",\"type\":\"MEMO\"}", "가".repeat(21))), input));
+                "제목", "소제목", "{\"date\":\"2026-10-21\",\"type\":\"MEMO\"}", "가".repeat(51))), input));
+    }
+
+    @Test
+    void IN09_추천_행동이_50자면_통과한다() {
+        WeeklyInsightResult result = validator.weeklyInsight(json(insight(
+                "제목", "소제목", "{\"date\":\"2026-10-21\",\"type\":\"MEMO\"}", "가".repeat(50))), input);
+        assertThat(result.improvements().get(0).action()).hasSize(50);
     }
 
     @Test
